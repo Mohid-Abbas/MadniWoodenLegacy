@@ -1,102 +1,42 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Project Details | Madni Wooden Legacy</title>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Design gallery | Madni Wooden Legacy</title>
+<meta name="description" content="Explore custom doors, kitchens, wardrobes and furniture with Muhammad Abbas at Madni Wooden Legacy in Sheikhupura and Lahore.">
+<link rel="icon" href="madni-logo.png">
+<link rel="stylesheet" href="style.css">
+<script defer src="js/catalog.js"></script>
+<script defer src="js/main.js"></script>
 </head>
-
-<body>
-
-    <header class="site-header">
-        <div class="container header-flex">
-            <div class="logo">
-                <a href="index.html">
-                    <h1>Madni <span class="gold">Wooden Legacy</span></h1>
-                </a>
-            </div>
-            <nav class="main-nav">
-                <ul>
-                    <li><a href="index.html">Home</a></li>
-                    <li><a href="collections.html">Collections</a></li>
-                    <li><a href="contact.html">Contact</a></li>
-                </ul>
-            </nav>
-            <div class="mobile-extras">
-                <div class="hamburger">
-                    <i class="fas fa-bars"></i>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <div class="section project-content">
-        <div class="container">
-            <div class="project-header">
-                <a href="collections.html"
-                    style="font-size:0.9rem; color:#888; display:block; margin-bottom:10px;">&larr; Back to
-                    Collections</a>
-                <h2 id="p-title" style="font-size:2.5rem; margin-bottom:10px;">Project Title</h2>
-                <span id="p-category"
-                    style="background:var(--color-accent); color:white; padding:4px 12px; font-size:0.8rem; border-radius:20px;">Category</span>
-            </div>
-
-            <div class="project-details-grid">
-                <!-- Gallery Section -->
-                <div>
-                    <h3 style="margin-bottom:20px;">Gallery</h3>
-                    <div class="gallery-grid" id="p-gallery">
-                        <!-- Populated by JS -->
-                    </div>
-                </div>
-
-                <!-- Info Sidebar -->
-                <div class="detail-sidebar">
-                    <h3 style="margin-bottom:20px;">Project Overview</h3>
-                    <p id="p-desc" style="margin-bottom:30px; line-height:1.7; color:var(--color-text);">
-                        Description goes here...
-                    </p>
-
-                    <h4
-                        style="font-size:1.1rem; margin-bottom:15px; border-bottom:1px solid #ddd; padding-bottom:10px;">
-                        Specifications</h4>
-                    <ul id="p-details">
-                        <!-- Populated by JS -->
-                    </ul>
-
-                    <div style="margin-top:40px; text-align:center;">
-                        <a href="#" id="wa-inquiry" class="btn btn-gold" style="width:100%;">
-                            <i class="fab fa-whatsapp"></i> Inquire Price
-                        </a>
-                        <p style="font-size:0.8rem; margin-top:10px; color:#888;">Quote Reference: <span
-                                id="p-ref">#WEB</span></p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <footer>
-        <div class="container">
-            <div class="footer-content">
-                <div>
-                    <h3>Madni Wooden Legacy</h3>
-                </div>
-                <div class="copyright">
-                    &copy; 2024 Madni Wooden Legacy.
-                </div>
-            </div>
-        </div>
-    </footer>
-
-    <script src="js/data.js"></script>
-    <script src="js/main.js"></script>
+<body data-page="project">
+<header><div class="wrap mast">
+  <a class="brand" href="index.html"><img src="madni-logo.png" width="44" height="48" alt=""><span>Madni<small>Wooden Legacy</small></span></a>
+  <nav id="nav" aria-label="Main"><a href="index.html">Home</a><a href="collections.html" aria-current="page">Collections</a><a href="project.html?id=videos" id="video-link">Videos</a><a href="about.html">Our story</a><a href="contact.html">Contact</a></nav>
+  <a class="button chat" href="https://wa.me/923004339143" rel="noopener noreferrer" target="_blank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 17.5a10 10 0 1 1 3.6 3.4L2 22Z"/><path fill="currentColor" stroke="none" d="M8 6.8q-2.4 1.7-.6 4.9 2 4 6.6 5.3 3 .6 3.6-2.3l-3.2-1.6-1.3 1.5q-2.8-1.1-4-3.8l1.3-1.4-1.2-2.8Z"/></svg> WhatsApp</a>
+  <button id="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M1 6h22M1 12h22M1 18h22"/></svg></button>
+</div></header>
+<main>
+<section class="wrap block">
+<a href="collections.html" class="crumb">← All collections</a>
+<h1>Collection</h1>
+<div class="row filters"><div id="groups"></div><span id="total" role="status"></span></div>
+<div id="gallery"></div><button class="button" id="more" hidden>Show more designs</button>
+</section>
+<dialog aria-label="Design preview">
+  <div class="viewer">
+    <button class="ring close" aria-label="Close preview" autofocus>×</button>
+    <button class="ring back" aria-label="Previous design"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+    <div id="preview"></div>
+    <button class="ring next" aria-label="Next design"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+    <div class="row caption"><div><strong id="code"></strong><span id="counter" aria-live="polite"></span></div>
+    <a id="ask" class="button gold" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 17.5a10 10 0 1 1 3.6 3.4L2 22Z"/><path fill="currentColor" stroke="none" d="M8 6.8q-2.4 1.7-.6 4.9 2 4 6.6 5.3 3 .6 3.6-2.3l-3.2-1.6-1.3 1.5q-2.8-1.1-4-3.8l1.3-1.4-1.2-2.8Z"/></svg> Ask about this design</a></div>
+  </div>
+</dialog>
+</main>
+<footer><div class="wrap row"><a class="brand" href="index.html"><img src="madni-logo.png" width="44" height="48" alt=""><span>Madni<small>Wooden Legacy</small></span></a><span>Defence Colony, Sheikhupura, Pakistan</span><a href="tel:+923004339143">Muhammad Abbas · 03004339143</a></div></footer>
 </body>
-
 </html>
