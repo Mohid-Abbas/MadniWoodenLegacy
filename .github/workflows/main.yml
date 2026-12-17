@@ -16,8 +16,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  package:
-    if: github.ref == 'refs/heads/main' && vars.PUBLISH_MADNI == 'yes' && (github.event_name != 'schedule' || vars.ENABLE_DRIVE == 'yes')
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event.repository.visibility == 'public' && vars.PUBLISH_MADNI == 'yes' && (github.event_name != 'schedule' || vars.ENABLE_DRIVE == 'yes')
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -37,18 +37,18 @@ jobs:
           DRIVE_READER_JSON: ${{ secrets.DRIVE_READER_JSON }}
           DRIVE_UPLOAD_FOLDER: ${{ secrets.DRIVE_UPLOAD_FOLDER }}
         run: python tools/release.py public --drive
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
-  deploy:
-    needs: package
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.release.outputs.page_url }}
-    steps:
-      - id: release
-        uses: actions/deploy-pages@v4
+      - name: Check the static site against Cloudflare Pages Free limits
+        run: python tools/check_pages.py public
+      - name: Prepare the Cloudflare Pages uploader
+        run: npm.cmd install --prefix "$env:RUNNER_TEMP/madni-cf" --no-fund --no-audit --ignore-scripts wrangler@4.176.0
+      - name: Publish the static gallery to Cloudflare Pages
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          if (!$env:CLOUDFLARE_ACCOUNT_ID -or !$env:CLOUDFLARE_API_TOKEN -or $env:PROJECT -cnotmatch '^[a-z0-9][a-z0-9-]{0,57}$') {
+            throw "Missing Cloudflare Pages credentials or invalid project name"
+          }
+          & "$env:RUNNER_TEMP/madni-cf/node_modules/.bin/wrangler.cmd" pages deploy public --project-name $env:PROJECT --branch main --commit-hash $env:GITHUB_SHA
