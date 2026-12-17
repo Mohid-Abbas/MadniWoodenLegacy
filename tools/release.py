@@ -1,5 +1,6 @@
 """Prepare a public-only static site in a fresh directory. Optional Drive overlay."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,8 @@ PAGES = ("index.html","about.html","contact.html","collections.html","project.ht
          "style.css","madni-logo.png","js/main.js")
 FOLDER = "application/vnd.google-apps.folder"
 API = "https://www.googleapis.com/drive/v3/files"
+VERSION = "1.1"
+REVIEWED = json.loads(Path(__file__).with_name("reviewed-media.json").read_text(encoding="utf-8-sig"))
 MAX_FILE = 100_000_000
 MAX_BATCH = 750_000_000
 
@@ -23,6 +26,7 @@ def children(session, parent):
     params = {"q":f"'{parent}' in parents and trashed = false",
               "fields":"nextPageToken,incompleteSearch,files(id,mimeType,name,size,sha256Checksum)",
               "pageSize":500,"orderBy":"createdTime"}
+    pages = set()
     while True:
         response = session.get(API,params=params,timeout=40)
         response.raise_for_status()
@@ -32,46 +36,103 @@ def children(session, parent):
         yield from data["files"]
         if not data.get("nextPageToken"):
             break
-        params["pageToken"] = data["nextPageToken"]
+        token = data["nextPageToken"]
+        if token in pages:
+            raise ValueError("Drive repeated a page. Retry before publishing.")
+        pages.add(token)
+        params["pageToken"] = token
+
+
+def checksum(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream,"sha256").hexdigest()
+
+
+def filename(key):
+    return key+(".mp4" if key.startswith("v") else ".webp")
+
+
+def fingerprints(catalog, dest):
+    keys = {k for album in catalog.values() for k in album["items"]}
+    seen = set()
+    for key,(tagged,original,canonical) in REVIEWED.items():
+        if (canonical or key) in keys:
+            seen.update((tagged,original))
+    for key in keys - REVIEWED.keys():
+        path = dest/filename(key)
+        if path.exists():
+            seen.add(checksum(path))
+    return seen
+
+
+def download(session, item, path, size):
+    sha = hashlib.sha256()
+    with session.get(API+"/"+item["id"],params={"alt":"media"},stream=True,timeout=90) as response:
+        response.raise_for_status()
+        with path.open("wb") as out:
+            for chunk in response.iter_content(256*1024):
+                if out.tell()+len(chunk)>size:
+                    raise ValueError("Unexpected file size")
+                out.write(chunk)
+                sha.update(chunk)
+    digest = sha.hexdigest()
+    if path.stat().st_size != size or digest != item.get("sha256Checksum",digest):
+        raise ValueError("Download was incomplete or changed during import")
+    return digest
 
 
 def import_drive(session, parent, catalog, dest):
-    import hashlib
     by_title = {c["title"].casefold():key for key,c in catalog.items()}
-    total = count = 0
+    seen = fingerprints(catalog,dest)
+    total = count = skipped = 0
+    categories = {}
     for sub in children(session,parent):
         if sub["mimeType"] != FOLDER:
-            continue
+            raise ValueError("Move loose uploads into their collection folders.")
         category = by_title.get(sub["name"].strip().casefold())
-        if not category:
-            raise ValueError("Unrecognized upload folder. Use an exact collection title.")
-        for item in children(session,sub["id"]):
+        if not category or category in categories:
+            raise ValueError("Use one folder per collection with its exact title.")
+        categories[category] = sub["id"]
+    if not categories:
+        raise ValueError("No collection folders found. Check the approved folder and access.")
+    for category in sorted(categories):
+        for item in children(session,categories[category]):
             ext = Path(item["name"]).suffix.lower()
-            if ext not in PHOTOS | VIDEOS or not item["mimeType"].startswith(("image/","video/")):
+            if (ext not in PHOTOS | VIDEOS or
+                not item["mimeType"].startswith("video/" if ext in VIDEOS else "image/")):
                 raise ValueError("Only supported videos and photos belong in an upload collection.")
-            size = int(item["size"])
-            total += size
-            if not 0 < size <= MAX_FILE or total > MAX_BATCH:
-                raise ValueError("Upload size limit exceeded")
             if not re.fullmatch(r"[A-Za-z0-9_-]+",item["id"]):
                 raise ValueError("Invalid file ID")
+            size = int(item["size"])
+            if not 0 < size <= MAX_FILE:
+                raise ValueError("Upload size limit exceeded")
+            if item.get("sha256Checksum") in seen:
+                skipped += 1
+                continue
+            total += size
+            if total > MAX_BATCH:
+                raise ValueError("Drive download budget exceeded")
             with TemporaryDirectory() as tmp:
-                # Never use the submitted filename for filesystem operations.
                 path = Path(tmp)/("input"+ext)
-                sha = hashlib.sha256()
-                with session.get(API+"/"+item["id"],params={"alt":"media"},stream=True,timeout=90) as response:
-                    response.raise_for_status()
-                    with path.open("wb") as out:
-                        for chunk in response.iter_content(256*1024):
-                            if out.tell()+len(chunk)>size:
-                                raise ValueError("Unexpected file size")
-                            out.write(chunk)
-                            sha.update(chunk)
-                if path.stat().st_size != size or sha.hexdigest() != item.get("sha256Checksum",sha.hexdigest()):
-                    raise ValueError("Download was incomplete or changed during import")
-                key = export(path,dest,compact=True,position="Top right" if ext in VIDEOS else "Bottom right")
-                count += int(add_item(catalog,category,key))
-    print(f"Added {count} designs from approved Drive folders")
+                digest = download(session,item,path,size)
+                if digest in seen:
+                    skipped += 1
+                    continue
+                work = Path(tmp)/"converted"
+                key = export(path,work,compact=True,auto_tag=True,
+                             position="Top right" if ext in VIDEOS else "Bottom right")
+                output = checksum(work/filename(key))
+                seen.add(digest)
+                if output in seen or not add_item(catalog,category,key):
+                    skipped += 1
+                    continue
+                dest.mkdir(parents=True,exist_ok=True)
+                for name in (filename(key),key+"-s.webp"):
+                    shutil.copyfile(work/name,dest/name)
+                seen.add(output)
+                count += 1
+    print(f"Drive added {count}, skipped {skipped} duplicates, downloaded {total} bytes")
+    return count,skipped,total
 
 
 def drive_session():
@@ -102,19 +163,35 @@ def validate(catalog, media):
     return seen
 
 
+def stage_media(items, folder):
+    folder.mkdir(parents=True,exist_ok=True)
+    for item in items:
+        full = MEDIA/filename(item)
+        preview = item+"-s.webp"
+        if item in REVIEWED and checksum(full) == REVIEWED[item][0]:
+            shutil.copyfile(full,folder/full.name)
+            shutil.copyfile(MEDIA/preview,folder/preview)
+        else:
+            # Regenerate both sizes from an unrecognized local replacement in isolation.
+            with TemporaryDirectory() as tmp:
+                work = Path(tmp)
+                key = export(full,work,compact=True,auto_tag=True,
+                             position="Top right" if item.startswith("v") else "Bottom right")
+                shutil.copyfile(work/filename(key),folder/full.name)
+                shutil.copyfile(work/(key+"-s.webp"),folder/preview)
+
+
 def build(dest, drive=False):
     if dest.exists() and any(dest.iterdir()):
         raise ValueError("Choose a new or empty export directory")
     catalog = load_catalog()
     items = validate(catalog,MEDIA)
     folder = dest/"media"
-    folder.mkdir(parents=True,exist_ok=True)
+    print(f"Madni gallery publisher {VERSION}")
+    stage_media(items,folder)
     (dest/"js").mkdir()
     for file in PAGES:
         shutil.copyfile(ROOT/file,dest/file)
-    for item in items:
-        for ext in ["-s.webp",".mp4" if item.startswith("v") else ".webp"]:
-            shutil.copyfile(MEDIA/(item+ext),folder/(item+ext))
     if drive:
         with drive_session() as session:
             import_drive(session,os.environ["DRIVE_UPLOAD_FOLDER"],catalog,folder)
