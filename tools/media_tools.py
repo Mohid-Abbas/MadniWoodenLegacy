@@ -166,7 +166,7 @@ def label(size, name=NAME, phone=PHONE, position="Bottom right", style=STYLES[0]
     return layer
 
 
-def prepare(im, video, crop, name, phone, position, compact=False, style=STYLES[0]):
+def prepare(im, video, crop, name, phone, position, compact=False, style=STYLES[0], keep_tag=False):
     if len(crop) != 4 or not all(0 <= n <= 45 for n in crop):
         raise ValueError("Use crop percentages from 0 to 45.")
     w,h = im.size
@@ -179,12 +179,13 @@ def prepare(im, video, crop, name, phone, position, compact=False, style=STYLES[
     im.thumbnail((limit,limit),Image.Resampling.LANCZOS)
     if video:
         im = im.resize((im.width//2*2,im.height//2*2))
-    tag = label(im.size, name, phone, position, style)
-    im.paste(tag, mask=tag.getchannel("A"))
+    tag = None if keep_tag else label(im.size, name, phone, position, style)
+    if tag is not None:
+        im.paste(tag, mask=tag.getchannel("A"))
     return im, tag, f"crop={cw}:{ch}:{l}:{t}:exact=1,scale={im.width}:{im.height},setsar=1"
 
 
-def export(path, folder, crop=(0,0,0,0), name=NAME, phone=PHONE, position="Bottom right", compact=False, refresh=False, style=STYLES[0]):
+def export(path, folder, crop=(0,0,0,0), name=NAME, phone=PHONE, position="Bottom right", compact=False, refresh=False, style=STYLES[0], auto_tag=False):
     ext = path.suffix.lower()
     video = ext in VIDEOS
     if ext not in VIDEOS | PHOTOS or path.stat().st_size > 500_000_000:
@@ -201,17 +202,27 @@ def export(path, folder, crop=(0,0,0,0), name=NAME, phone=PHONE, position="Botto
     preview = folder / (key + "-s.webp")
     if not refresh and target.exists() and preview.exists():
         return key
-    im,tag,filters = prepare(source(path),video,crop,name,phone,position,compact,style)
+    original = source(path)
+    keep = False
+    if auto_tag and not any(crop):
+        from tag_check import already_tagged
+        keep = already_tagged(original, path if video else None)
+    im,tag,filters = prepare(original,video,crop,name,phone,position,compact,style,keep)
+    del original
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         temp = Path(tmp)/target.name
         if video:
-            overlay = Path(tmp)/"tag.png"
-            tag.save(overlay)
             opts = ["-crf","27","-maxrate","430k","-bufsize","860k"] if compact else ["-crf","22"]
-            # Hold the single transparent tag frame until the main video ends.
-            graph = (f"[0:v:0]{filters}[base];"
-                     "[base][1:v]overlay=0:0:eof_action=repeat:repeatlast=1:shortest=0,format=yuv420p[out]")
-            run(*video_input(path),"-i",overlay,"-filter_complex",graph,
+            inputs = video_input(path)
+            graph = f"[0:v:0]{filters},format=yuv420p[out]"
+            if tag is not None:
+                overlay = Path(tmp)/"tag.png"
+                tag.save(overlay)
+                inputs.extend(["-i",overlay])
+                # Repeat the single transparent tag frame until the main video ends.
+                graph = (f"[0:v:0]{filters}[base];"
+                         "[base][1:v]overlay=0:0:eof_action=repeat:repeatlast=1:shortest=0,format=yuv420p[out]")
+            run("-xerror",*inputs,"-filter_complex",graph,
                 "-map","[out]","-map","0:a:0?","-map_metadata","-1","-map_chapters","-1",
                 "-c:v","libx264","-preset","veryfast","-threads","3",*opts,
                 "-c:a","aac","-b:a","64k","-movflags","+faststart",temp)
