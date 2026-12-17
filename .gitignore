@@ -1,0 +1,9 @@
+__pycache__/
+*.local
+*.part
+.venv/
+
+tools/runtime/
+public/
+*.pem
+*service-account*.json
