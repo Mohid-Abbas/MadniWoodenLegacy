@@ -1,10 +1,10 @@
-> Historical review of publisher 1.1. See README.md for the current 1.2 organization sync, label cleanup, Cloudflare setup and limitations.
+> Historical review of publisher 1.1. See README.md for the current 1.3 organization sync, label cleanup, private YouTube queue, Cloudflare setup and limitations.
 
 # Madni Wooden Legacy · Gallery publisher 1.1
 
 ## What your father needs to do
 
-Once the [one-time setup](README.md#one-time-google-drive-setup-for-phone-uploads) is complete, open Google Drive on the phone, enter the approved collection such as **Kitchens**, tap **+ → Upload** and choose one or more clean photos or short videos. Wait for the upload to finish. Use Madni Studio separately for copies to send by WhatsApp. The website adds the contact details during publication. Keep private or unreviewed files outside this folder.
+Once the [one-time setup](README.md#cloudflare-pages-free) is complete, open Google Drive on the phone, enter the approved collection such as **Kitchens**, tap **+ → Upload** and choose one or more clean photos or short videos. Wait for the upload to finish. Use Madni Studio separately for copies to send by WhatsApp. The website adds the contact details during publication. Keep private or unreviewed files outside this folder.
 
 The site already contains 1,265 photos and 68 videos across 18 collections. Uploading the prepared **Madni - Ready for Drive** folder is optional. If you upload it, point the publisher at the folder that directly contains **Doors**, **Kitchens** and the other collections. Keep the old archive separate. The prepared files are website-quality copies, so keep original camera files for future edits.
 

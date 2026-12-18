@@ -202,3 +202,24 @@ textarea{resize:vertical}
  .viewer .next{left:12px;top:64px}
  .caption{min-height:0;padding:5px 12px}
 }
+
+/* Fade only fetched images. Leave slow connections and reduced motion static. */
+.stats{font-size:13px;line-height:1.5;color:#755a44;margin-top:4px;font-variant-numeric:tabular-nums}
+#preview img{grid-area:1/1}
+.quick-view{width:100%;height:100%}
+.hero{touch-action:pan-y pinch-zoom}
+.slider .rotation{width:40px;height:40px}
+.slider .rotation svg{width:16px}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes reveal-photo{from{opacity:.25;transform:translateY(5px)}to{opacity:1;transform:none}}
+ .frame img.ready,.tile img.ready{animation:reveal-photo .32s ease-out}
+ .button:active,.ring:active,.tile:active{transform:scale(.98)}
+ .diagonal{transition:transform .25s}
+ .card:hover .diagonal{transform:translate(2px,-2px)}
+}
+@media(max-width:580px){
+ .stats{font-size:12px}
+ .feature{display:block;position:absolute;bottom:54px;left:0;padding:0;margin:0;border:0;color:#f1d1a6;letter-spacing:.09em;text-transform:uppercase;font-size:11px}
+ .feature:after{content:" ↗"}
+}
+.lightweight .frame img.ready,.lightweight .tile img.ready{animation:none;transition:none}

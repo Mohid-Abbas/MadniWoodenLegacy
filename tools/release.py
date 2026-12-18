@@ -12,10 +12,10 @@ from media_tools import ROOT, MEDIA, VIDEOS, PHOTOS, export, add_item, load_cata
 from label_cleanup import ReviewRequired
 
 PAGES = ("index.html","about.html","contact.html","collections.html","project.html",
-         "style.css","madni-logo.png","js/main.js")
+         "style.css","brand.webp","js/main.js")
 FOLDER = "application/vnd.google-apps.folder"
 API = "https://www.googleapis.com/drive/v3/files"
-VERSION = "1.2"
+VERSION = "1.3"
 REVIEWED = json.loads(Path(__file__).with_name("reviewed-media.json").read_text(encoding="utf-8-sig"))
 MAX_FILE = 100_000_000
 MAX_BATCH = 750_000_000
@@ -203,6 +203,10 @@ def build(dest, drive=False):
             import_drive(session,os.environ["DRIVE_UPLOAD_FOLDER"],catalog,folder)
     print(f"Verified {len(validate(catalog,folder))} gallery items")
     save_catalog(catalog,dest/"js/catalog.js")
+    # Only final, validated public copies may enter the YouTube queue.
+    videos = [{"id":key, "title":album["title"], "sha256":checksum(folder/filename(key))}
+              for album in catalog.values() for key in album["items"] if key.startswith("v")]
+    (dest/"videos.json").write_text(json.dumps(videos,separators=(",",":")),encoding="utf8")
 
 
 if __name__ == "__main__":

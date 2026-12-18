@@ -247,6 +247,16 @@ def save_catalog(data, path=CATALOG):
     tmp = path.with_suffix(".part")
     tmp.write_text("const catalog = " + json.dumps(data,separators=(",",":")) + ";\n", encoding="utf8")
     tmp.replace(path)
+    if path.name == "catalog.js":
+        summary = {}
+        for key,album in data.items():
+            summary[key] = {field:album[field] for field in ("title","cover","group") if field in album}
+            summary[key]["count"] = len(album["items"])
+            summary[key]["clips"] = sum(k.startswith("v") for k in album["items"])
+        short = path.with_name("collections.js")
+        temp = short.with_suffix(".part")
+        temp.write_text("const catalog = " + json.dumps(summary,separators=(",",":")) + ";\n",encoding="utf8")
+        temp.replace(short)
 
 
 def add_item(catalog, category, key):

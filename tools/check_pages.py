@@ -6,7 +6,7 @@ from release import PAGES
 
 MAX_FILES = 20_000
 MAX_BYTES = 25 * 1024 * 1024
-STATIC = set(PAGES) | {"js/catalog.js"}
+STATIC = set(PAGES) | {"js/catalog.js", "js/collections.js", "videos.json"}
 MEDIA_PATH = re.compile(r"media/(?:p[0-9a-f]{14}\.webp|v[0-9a-f]{14}\.mp4|[pv][0-9a-f]{14}-s\.webp)")
 
 
