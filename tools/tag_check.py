@@ -15,7 +15,7 @@ def matches(sample, expected, mask, contrast=85, highlight=165):
     return delta > contrast and ImageStat.Stat(ImageChops.difference(observed, expected), mask).mean[0] < 48
 
 
-def find_tag(im):
+def locate_tag(im):
     w,h = im.size
     if min(w,h) < 120:
         return None
@@ -35,8 +35,17 @@ def find_tag(im):
             for x in (w-right+dx,left):
                 for y in (h-bottom+dy,top):
                     box = (x,y,x+badge.width,y+badge.height)
-                    if matches(im.crop(box),expected,mask):
-                        return box
+                    sample = im.crop(box)
+                    if matches(sample,expected,mask):
+                        # A similar plaque with different lettering must be replaced.
+                        error = ImageChops.difference(sample.convert("L"),expected)
+                        bad = ImageChops.multiply(error.point(lambda n: 255 if n>85 else 0),mask)
+                        # Inspect small sections so changing even a few digits matters.
+                        step = max(12, badge.height//3)
+                        valid = all(ImageStat.Stat(bad.crop((i,j,i+step,j+step))).mean[0]<12
+                                    for i in range(0,badge.width,step)
+                                    for j in range(0,badge.height,step))
+                        return box,valid
 
     # Madni Studio's Minimal logo and text, using the Android canvas coordinates.
     with Image.open(ROOT/"madni-logo.png") as art:
@@ -57,8 +66,13 @@ def find_tag(im):
                     if all(ImageStat.Stat(half.convert("L")).stddev[0] > 35 for half in
                            (lines.crop((0,0,lines.width,lines.height//2)),
                             lines.crop((0,lines.height//2,lines.width,lines.height)))):
-                        return tuple(round(n) for n in (x,y,x+1850*scale,y+282*scale))
+                        return tuple(round(n) for n in (x,y,x+1850*scale,y+282*scale)),True
     return None
+
+
+def find_tag(im):
+    found = locate_tag(im)
+    return found[0] if found and found[1] else None
 
 
 def already_tagged(im, video=None):

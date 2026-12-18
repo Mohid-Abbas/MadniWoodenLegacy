@@ -190,6 +190,12 @@ def export(path, folder, crop=(0,0,0,0), name=NAME, phone=PHONE, position="Botto
     video = ext in VIDEOS
     if ext not in VIDEOS | PHOTOS or path.stat().st_size > 500_000_000:
         raise ValueError("Use JPG, PNG, WebP, MOV, MP4, M4V or WebM under 500 MB.")
+    original = None
+    keep = False
+    if auto_tag and not any(crop):
+        from label_cleanup import plan
+        original = source(path)
+        crop,keep = plan(original,path if video else None)
     with path.open("rb") as f:
         digest = hashlib.file_digest(f, "sha256")
     digest.update(json.dumps([crop,name,phone,position,compact]).encode())
@@ -202,11 +208,8 @@ def export(path, folder, crop=(0,0,0,0), name=NAME, phone=PHONE, position="Botto
     preview = folder / (key + "-s.webp")
     if not refresh and target.exists() and preview.exists():
         return key
-    original = source(path)
-    keep = False
-    if auto_tag and not any(crop):
-        from tag_check import already_tagged
-        keep = already_tagged(original, path if video else None)
+    if original is None:
+        original = source(path)
     im,tag,filters = prepare(original,video,crop,name,phone,position,compact,style,keep)
     del original
     with tempfile.TemporaryDirectory(dir=folder) as tmp:

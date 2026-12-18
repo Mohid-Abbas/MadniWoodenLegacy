@@ -1,0 +1,40 @@
+name: Sync website to Madni organization
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: madni-organization-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Never run in the organization mirror or in private forks.
+    if: github.repository == 'Mohid-Abbas/MadniWoodenLegacy' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' && vars.SYNC_MADNI_ORG == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Read the full source history
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Send main only and refuse divergent history
+        env:
+          ORG_SYNC_TOKEN: ${{ secrets.ORG_SYNC_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ORG_SYNC_TOKEN" || { echo "Missing ORG_SYNC_TOKEN" >&2; exit 1; }
+          askpass="$RUNNER_TEMP/madni-askpass"
+          trap 'rm -f "$askpass"' EXIT
+          printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$ORG_SYNC_TOKEN"' > "$askpass"
+          chmod 700 "$askpass"
+          export GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0
+          git -c credential.helper= push https://x-access-token@github.com/madni-wooden-legacy/index.git HEAD:refs/heads/main

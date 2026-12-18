@@ -9,12 +9,13 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from media_tools import ROOT, MEDIA, VIDEOS, PHOTOS, export, add_item, load_catalog, save_catalog
+from label_cleanup import ReviewRequired
 
 PAGES = ("index.html","about.html","contact.html","collections.html","project.html",
          "style.css","madni-logo.png","js/main.js")
 FOLDER = "application/vnd.google-apps.folder"
 API = "https://www.googleapis.com/drive/v3/files"
-VERSION = "1.1"
+VERSION = "1.2"
 REVIEWED = json.loads(Path(__file__).with_name("reviewed-media.json").read_text(encoding="utf-8-sig"))
 MAX_FILE = 100_000_000
 MAX_BATCH = 750_000_000
@@ -84,7 +85,7 @@ def download(session, item, path, size):
 def import_drive(session, parent, catalog, dest):
     by_title = {c["title"].casefold():key for key,c in catalog.items()}
     seen = fingerprints(catalog,dest)
-    total = count = skipped = 0
+    total = count = skipped = held = 0
     categories = {}
     for sub in children(session,parent):
         if sub["mimeType"] != FOLDER:
@@ -119,8 +120,13 @@ def import_drive(session, parent, catalog, dest):
                     skipped += 1
                     continue
                 work = Path(tmp)/"converted"
-                key = export(path,work,compact=True,auto_tag=True,
-                             position="Top right" if ext in VIDEOS else "Bottom right")
+                try:
+                    key = export(path,work,compact=True,auto_tag=True,
+                                 position="Top right" if ext in VIDEOS else "Bottom right")
+                except ReviewRequired as error:
+                    held += 1
+                    print(f"Review needed in {category} ({digest[:12]}): {error}")
+                    continue
                 output = checksum(work/filename(key))
                 seen.add(digest)
                 if output in seen or not add_item(catalog,category,key):
@@ -131,7 +137,7 @@ def import_drive(session, parent, catalog, dest):
                     shutil.copyfile(work/name,dest/name)
                 seen.add(output)
                 count += 1
-    print(f"Drive added {count}, skipped {skipped} duplicates, downloaded {total} bytes")
+    print(f"Drive added {count}, held {held} for review, skipped {skipped} duplicates, downloaded {total} bytes")
     return count,skipped,total
 
 

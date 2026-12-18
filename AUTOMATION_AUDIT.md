@@ -1,3 +1,5 @@
+> Historical review of publisher 1.1. See README.md for the current 1.2 organization sync, label cleanup, Cloudflare setup and limitations.
+
 # Madni Wooden Legacy · Gallery publisher 1.1
 
 ## What your father needs to do
